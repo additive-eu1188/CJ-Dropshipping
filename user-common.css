@@ -1,0 +1,65 @@
+/* user-common.css - 用户端页面共用样式
+   只修改底层背景和统一底部导航栏，不影响卡片原有样式 */
+
+/* ---------- 暖灰渐变背景 (Style 07) ---------- */
+body {
+    background: linear-gradient(135deg, #f5f0e8 0%, #e8e0d5 100%) !important;
+    font-family: 'Inter', sans-serif;
+    color: #1f2937;
+    display: flex;
+    justify-content: center;
+}
+
+/* ---------- 手机容器 ---------- */
+.phone {
+    width: 390px;
+    min-height: 100vh;
+    background: transparent;
+    padding-bottom: 80px;
+    position: relative;
+}
+
+@media (max-width: 390px) {
+    .phone {
+        width: 100%;
+    }
+}
+
+/* ---------- 底部导航栏（统一字体大小，与 start.html 一致） ---------- */
+.bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(20px);
+    border-top: 1px solid #eef2f7;
+    display: flex;
+    padding: 10px 0 14px;
+    z-index: 100;
+}
+
+.nav-item {
+    flex: 1;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 500;
+    color: #9ca3af;
+    cursor: pointer;
+    position: relative;
+}
+
+.nav-item i {
+    display: block;
+    font-size: 22px;
+    margin-bottom: 4px;
+}
+
+.nav-item.active {
+    color: #ff7a00;
+    font-weight: 700;
+}
+
+/* ---------- 确保卡片保持原有样式（不做任何覆盖） ---------- */
+/* overview 卡片、wallet 卡片等保持原有的橙色渐变，不做修改 */

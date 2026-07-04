@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Check In - ADDITIVE</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="toast.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="user-data.js"></script>
+    <script src="toast.js"></script>
+<script src="notification.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #f5f7fb;
+            font-family: 'Inter', sans-serif;
+            color: #1e293b;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .phone {
+            width: 390px;
+            min-height: 100vh;
+            background: #f5f7fb;
+            padding-bottom: 80px;
+            position: relative;
+        }
+
+        .glow-bg {
+            position: fixed;
+            top: -20%;
+            left: -20%;
+            width: 140%;
+            height: 140%;
+            background: radial-gradient(circle at 30% 20%, rgba(255,122,0,0.06), transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .page-header {
+            padding: 24px 20px 16px;
+            position: relative;
+            z-index: 2;
+            animation: fadeSlideDown 0.6s cubic-bezier(0.2, 0.9, 0.4, 1.1) forwards;
+        }
+
+        .page-header h1 {
+            font-size: 32px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #1e293b, #334155);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 6px;
+            letter-spacing: -0.5px;
+        }
+
+        .page-header p {
+            font-size: 13px;
+            color: #64748b;
+        }
+
+        .stats-card {
+            background: white;
+            margin: 8px 20px 20px;
+            padding: 18px 20px;
+            border-radius: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+            border: 1px solid rgba(255,122,0,0.1);
+            position: relative;
+            z-index: 2;
+            animation: fadeSlideUp 0.6s cubic-bezier(0.2, 0.9, 0.4, 1.1) 0.1s forwards;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        .stats-label {
+            font-size: 13px;
+            font-weight: 500;
+            color: #64748b;
+        }
+
+        .stats-value {
+            font-size: 28px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #ff7a00, #ff9f43);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .checkin-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            margin: 20px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .day-card {
+            background: white;
+            border-radius: 24px;
+            padding: 18px 12px;
+            text-align: center;
+            border: 1px solid rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .day-card:hover {
+            transform: translateY(-4px) scale(1.02);
+            box-shadow: 0 12px 24px rgba(255,122,0,0.12);
+            border-color: rgba(255,122,0,0.3);
+        }
+
+        /* 未签到 */
+        .day-card.pending {
+            background: #f8fafc;
+            border-color: #e2e8f0;
+        }
+
+        .day-card.pending .day-reward {
+            color: #94a3b8;
+        }
+
+        .day-card.pending .day-num {
+            color: #94a3b8;
+        }
+
+        /* 已签到 */
+        .day-card.completed {
+            background: linear-gradient(135deg, #f0fdf4, #dcfce7);
+            border-color: #10b981;
+            box-shadow: 0 4px 20px rgba(16,185,129,0.2);
+            animation: completedGlow 3s ease-in-out infinite;
+        }
+
+        @keyframes completedGlow {
+            0% {
+                box-shadow: 0 4px 12px rgba(16,185,129,0.2);
+                border-color: #10b981;
+            }
+            50% {
+                box-shadow: 0 6px 20px rgba(255,215,0,0.3);
+                border-color: #ffd700;
+            }
+            100% {
+                box-shadow: 0 4px 12px rgba(16,185,129,0.2);
+                border-color: #10b981;
+            }
+        }
+
+        .day-card.completed::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,215,0,0.15), transparent 60%);
+            animation: floatOrb 4s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        @keyframes floatOrb {
+            0% {
+                transform: translate(0, 0) rotate(0deg);
+                opacity: 0.3;
+            }
+            50% {
+                transform: translate(10%, 10%) rotate(180deg);
+                opacity: 0.6;
+            }
+            100% {
+                transform: translate(0, 0) rotate(360deg);
+                opacity: 0.3;
+            }
+        }
+
+        .day-card.completed::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,215,0,0.3), transparent);
+            animation: shineSweep 3s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        @keyframes shineSweep {
+            0% { left: -100%; }
+            50% { left: 100%; }
+            100% { left: 100%; }
+        }
+
+        .day-card.completed .day-reward {
+            color: #10b981;
+            animation: rewardPop 0.5s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+        }
+
+        @keyframes rewardPop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.15); color: #ffd700; }
+            100% { transform: scale(1); }
+        }
+
+        .day-card.completed .day-num {
+            color: #10b981;
+            font-weight: 700;
+        }
+
+        .check-icon {
+            display: block;
+            margin-top: 8px;
+            font-size: 14px;
+            color: #ffd700;
+            filter: drop-shadow(0 0 2px rgba(255,215,0,0.5));
+            animation: checkPop 0.4s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+        }
+
+        @keyframes checkPop {
+            0% { transform: scale(0) rotate(-180deg); opacity: 0; }
+            50% { transform: scale(1.2) rotate(10deg); }
+            100% { transform: scale(1) rotate(0); opacity: 1; }
+        }
+
+        /* 今日高亮 - 确保文字清晰可见 */
+        .day-card.today {
+            background: linear-gradient(135deg, #fff7ed, #ffedd5);
+            border: 2px solid #ff7a00;
+            box-shadow: 0 0 20px rgba(255,122,0,0.3);
+            animation: pulseGlow 2s ease-in-out infinite;
+        }
+
+        @keyframes pulseGlow {
+            0% { box-shadow: 0 0 0 0 rgba(255,122,0,0.2), 0 4px 12px rgba(0,0,0,0.05); border-color: #ff7a00; }
+            50% { box-shadow: 0 0 0 8px rgba(255,122,0,0), 0 8px 20px rgba(255,122,0,0.15); border-color: #ff9f43; }
+            100% { box-shadow: 0 0 0 0 rgba(255,122,0,0), 0 4px 12px rgba(0,0,0,0.05); border-color: #ff7a00; }
+        }
+
+        .day-card.today .day-reward {
+            color: #b45309;
+            font-weight: 800;
+        }
+
+        .day-card.today .day-num {
+            color: #b45309;
+            font-weight: 800;
+        }
+
+        .day-num {
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            letter-spacing: 0.5px;
+        }
+
+        .day-reward {
+            font-size: 16px;
+            font-weight: 800;
+            transition: all 0.3s ease;
+        }
+
+        .claim-section {
+            margin: 0 20px 20px;
+            text-align: center;
+            position: relative;
+            z-index: 2;
+        }
+
+        .claim-btn {
+            width: 100%;
+            background: linear-gradient(135deg, #ff7a00, #ff9f43);
+            border: none;
+            padding: 16px;
+            border-radius: 60px;
+            color: white;
+            font-weight: 700;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            transition: all 0.3s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+            box-shadow: 0 4px 14px rgba(255,122,0,0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .claim-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            transition: left 0.5s;
+        }
+
+        .claim-btn:hover::before {
+            left: 100%;
+        }
+
+        .claim-btn:hover:not(.disabled) {
+            transform: scale(1.02);
+            box-shadow: 0 8px 25px rgba(255,122,0,0.4);
+        }
+
+        .claim-btn.disabled {
+            background: linear-gradient(135deg, #cbd5e1, #94a3b8);
+            box-shadow: none;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .claim-warning {
+            font-size: 11px;
+            color: #64748b;
+            margin-top: 12px;
+        }
+
+        .info-card {
+            background: white;
+            border-radius: 28px;
+            padding: 20px;
+            margin: 20px;
+            border: 1px solid rgba(255,122,0,0.1);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+            position: relative;
+            z-index: 2;
+        }
+
+        .info-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .info-title i {
+            color: #ff7a00;
+            font-size: 18px;
+        }
+
+        .streak-progress {
+            background: #e2e8f0;
+            border-radius: 30px;
+            height: 10px;
+            overflow: hidden;
+            margin-bottom: 14px;
+            position: relative;
+        }
+
+        .streak-bar {
+            background: linear-gradient(90deg, #ff7a00, #ff9f43);
+            width: 0%;
+            height: 100%;
+            border-radius: 30px;
+            transition: width 0.8s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .streak-bar::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+            animation: barShine 2s infinite;
+        }
+
+        @keyframes barShine {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(200%); }
+        }
+
+        .streak-text {
+            font-size: 28px;
+            font-weight: 800;
+            text-align: center;
+            color: #1e293b;
+        }
+
+        .streak-fire {
+            display: inline-block;
+            animation: flameFlicker 0.8s ease-in-out infinite;
+        }
+
+        @keyframes flameFlicker {
+            0%, 100% { transform: scale(1); opacity: 0.8; }
+            50% { transform: scale(1.15); opacity: 1; color: #ff7a00; }
+        }
+
+        .rules-list {
+            margin-top: 12px;
+        }
+
+        .rule-item {
+            padding: 12px 0;
+            border-bottom: 1px solid #eef2f7;
+        }
+
+        .rule-item:last-child {
+            border-bottom: none;
+        }
+
+        .rule-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 4px;
+        }
+
+        .rule-desc {
+            font-size: 11px;
+            color: #64748b;
+            line-height: 1.4;
+        }
+
+        .upgrade-card-pulse {
+            margin: 20px;
+            background: linear-gradient(135deg, #fff7ed, #ffe7cc);
+            border-radius: 24px;
+            padding: 20px;
+            border: 1px solid rgba(255, 122, 0, 0.2);
+            animation: pulseGlowCard 2.5s ease-in-out infinite;
+        }
+
+        @keyframes pulseGlowCard {
+            0% { box-shadow: 0 0 0 0 rgba(255, 122, 0, 0.1); border-color: rgba(255, 122, 0, 0.2); }
+            50% { box-shadow: 0 0 0 8px rgba(255, 122, 0, 0); border-color: rgba(255, 122, 0, 0.4); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 122, 0, 0); border-color: rgba(255, 122, 0, 0.2); }
+        }
+
+        .upgrade-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: #ff7a00;
+            margin-bottom: 8px;
+        }
+
+        .upgrade-desc {
+            font-size: 12px;
+            color: #6b7280;
+            line-height: 1.5;
+            margin-bottom: 16px;
+        }
+
+        .btn-upgrade {
+            background: #ff7a00;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 40px;
+            color: white;
+            font-weight: 600;
+            font-size: 13px;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s;
+        }
+
+        .btn-upgrade:hover {
+            background: #ea580c;
+            transform: scale(1.02);
+        }
+
+        #confettiCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1000;
+        }
+
+        .particle-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 999;
+        }
+
+        .particle {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: radial-gradient(circle, #ffd700, #ff7a00);
+            border-radius: 50%;
+            pointer-events: none;
+            animation: particleFloat 1.5s ease-out forwards;
+        }
+
+        @keyframes particleFloat {
+            0% {
+                transform: translateY(0) scale(1);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-100px) scale(0);
+                opacity: 0;
+            }
+        }
+
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(20px);
+            border-top: 1px solid #eef2f7;
+            display: flex;
+            padding: 10px 0 14px;
+            z-index: 100;
+        }
+
+        .nav-item {
+    flex: 1;
+    text-align: center;
+    font-size: 11px;
+    color: #9ca3af;
+    cursor: pointer;
+    position: relative;  /* 👈 Add这一行 */
+}
+
+        .nav-item i {
+            display: block;
+            font-size: 20px;
+            margin-bottom: 4px;
+        }
+
+        .nav-item.active {
+            color: #ff7a00;
+            font-weight: 600;
+        }
+
+        @keyframes fadeSlideDown {
+            0% { opacity: 0; transform: translateY(-20px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeSlideUp {
+            0% { opacity: 0; transform: translateY(20px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 390px) {
+            .phone { width: 100%; }
+            .checkin-grid { gap: 8px; }
+            .day-card { padding: 14px 8px; }
+            .day-reward { font-size: 14px; }
+        }
+    </style>
+    <link rel="stylesheet" href="user-common.css">
+</head>
+<body>
+<div class="glow-bg"></div>
+<canvas id="confettiCanvas"></canvas>
+<div id="particleContainer" class="particle-container"></div>
+
+<div class="phone">
+
+    <div class="page-header">
+        <h1>Sign In</h1>
+        <p>Build your daily reward streak and unlock exclusive member bonuses</p>
+    </div>
+
+    <div class="stats-card">
+        <span class="stats-label">TOTAL CLAIMED</span>
+        <span class="stats-value" id="totalClaimed">RM0</span>
+    </div>
+
+    <div class="checkin-grid" id="daysGrid"></div>
+
+    <div class="claim-section">
+        <button class="claim-btn" id="claimBtn">
+            <i class="fas fa-gift"></i> Claim Reward
+            <i class="fas fa-arrow-right"></i>
+        </button>
+        <div class="claim-warning" id="claimWarning"></div>
+    </div>
+
+    <div class="info-card">
+        <div class="info-title">
+            <i class="fas fa-fire"></i> Current Streak
+        </div>
+        <div class="streak-progress">
+            <div class="streak-bar" id="streakBar"></div>
+        </div>
+        <div class="streak-text">
+            <span id="streakCount">0</span>/<span id="totalDays">7</span> <span class="streak-fire">🔥</span>
+        </div>
+    </div>
+
+    <div class="info-card">
+        <div class="info-title">
+            <i class="fas fa-file-contract"></i> Sign In Rewards Rules
+        </div>
+        <div class="rules-list">
+            <div class="rule-item">
+                <div class="rule-title">🎁 REWARDS</div>
+                <div class="rule-desc" id="rewardsDesc">Loading...</div>
+            </div>
+            <div class="rule-item">
+                <div class="rule-title">✅ ELIGIBILITY</div>
+                <div class="rule-desc">Complete <strong>30 orders</strong> to unlock reward claims.</div>
+            </div>
+            <div class="rule-item">
+                <div class="rule-title">⚠️ MISS A DAY</div>
+                <div class="rule-desc">Your streak resets to Day 1, but you can start again!</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="upgrade-card-pulse">
+        <div class="upgrade-title">✨ Upgrade your membership</div>
+        <div class="upgrade-desc">Unlock higher rewards, priority support, and premium hotel discovery benefits.</div>
+        <a href="membership.html" class="btn-upgrade">Upgrade Now <i class="fas fa-arrow-right"></i></a>
+    </div>
+
+    <div class="bottom-nav">
+        <div class="nav-item" data-page="dashboard"><i class="fa-solid fa-house"></i><span>Dashboard</span></div>
+        <div class="nav-item" data-page="products"><i class="fa-solid fa-box"></i><span>Products</span></div>
+        <div class="nav-item" data-page="orders"><i class="fa-solid fa-list-check"></i><span>Orders</span></div>
+        <div class="nav-item active" data-page="profile"><i class="fa-solid fa-user"></i><span>My Profile</span></div>
+    </div>
+
+</div>
+
+<script>
+    // 签到奖励数据 - 从后台读取
+    let signInRewards = [];
+    let totalDaysCount = 0;
+    
+    // 状态
+    let streak = 0;
+    let lastClaimDate = null;
+    let claimedDays = [];
+    let totalClaimedAmount = 0;
+    let currentUser = null;
+
+    function getCurrentUserFromLocal() {
+        const userStr = localStorage.getItem('currentUser');
+        if (!userStr) return null;
+        try {
+            return JSON.parse(userStr);
+        } catch(e) { return null; }
+    }
+
+    function loadLocalData() {
+        const saved = localStorage.getItem('additive_checkin_data');
+        if (saved) {
+            const data = JSON.parse(saved);
+            streak = data.streak || 0;
+            lastClaimDate = data.lastClaimDate || null;
+            claimedDays = data.claimedDays || [];
+            totalClaimedAmount = data.totalClaimedAmount || 0;
+        }
+        
+        // 数据一致性修复
+        if (streak > 0 && claimedDays.length === 0) {
+            streak = 0;
+            lastClaimDate = null;
+            claimedDays = [];
+            totalClaimedAmount = 0;
+            saveLocalData();
+        }
+        
+        if (claimedDays.length !== streak) {
+            streak = 0;
+            lastClaimDate = null;
+            claimedDays = [];
+            totalClaimedAmount = 0;
+            saveLocalData();
+        }
+    }
+
+    function saveLocalData() {
+        localStorage.setItem('additive_checkin_data', JSON.stringify({
+            streak, lastClaimDate, claimedDays, totalClaimedAmount
+        }));
+    }
+
+    function hasClaimedToday() {
+        if (!lastClaimDate) return false;
+        return new Date().toDateString() === new Date(lastClaimDate).toDateString();
+    }
+
+    function isConsecutive() {
+        if (!lastClaimDate) return false;
+        const today = new Date();
+        const yesterday = new Date(today);
+        yesterday.setDate(yesterday.getDate() - 1);
+        return new Date(lastClaimDate).toDateString() === yesterday.toDateString();
+    }
+
+    async function loadSignInRewards() {
+        try {
+            const { data, error } = await sb
+                .from('signin_rewards')
+                .select('*')
+                .order('day', { ascending: true });
+            
+            if (error || !data || data.length === 0) {
+                signInRewards = [
+                    { day: 1, amount: 5 },
+                    { day: 2, amount: 10 },
+                    { day: 3, amount: 20 },
+                    { day: 4, amount: 35 },
+                    { day: 5, amount: 55 },
+                    { day: 6, amount: 80 },
+                    { day: 7, amount: 120 }
+                ];
+                for (const reward of signInRewards) {
+                    await sb.from('signin_rewards').upsert(reward, { onConflict: 'day' });
+                }
+            } else {
+                signInRewards = data;
+            }
+            totalDaysCount = signInRewards.length;
+        } catch (err) {
+            console.error('加载签到奖励异常:', err);
+            signInRewards = [
+                { day: 1, amount: 5 },
+                { day: 2, amount: 10 },
+                { day: 3, amount: 20 },
+                { day: 4, amount: 35 },
+                { day: 5, amount: 55 },
+                { day: 6, amount: 80 },
+                { day: 7, amount: 120 }
+            ];
+            totalDaysCount = signInRewards.length;
+        }
+    }
+
+    function animateNumber(element, target, prefix = 'RM') {
+        let current = 0;
+        const duration = 800;
+        const step = target / (duration / 16);
+        const timer = setInterval(() => {
+            current += step;
+            if (current >= target) {
+                element.innerText = prefix + target.toFixed(2);
+                clearInterval(timer);
+            } else {
+                element.innerText = prefix + current.toFixed(2);
+            }
+        }, 16);
+    }
+
+    function burstConfetti() {
+        const canvas = document.getElementById('confettiCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        
+        let particles = [];
+        const colors = ['#ff7a00', '#ff9f43', '#10b981', '#fbbf24', '#ffd700', '#ef4444'];
+        
+        for (let i = 0; i < 120; i++) {
+            particles.push({
+                x: canvas.width / 2,
+                y: canvas.height / 2,
+                vx: (Math.random() - 0.5) * 16,
+                vy: (Math.random() - 0.5) * 16 - 8,
+                size: Math.random() * 6 + 2,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                life: 1,
+                gravity: 0.2,
+                friction: 0.98
+            });
+        }
+        
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            let allDead = true;
+            
+            for (let i = 0; i < particles.length; i++) {
+                const p = particles[i];
+                if (p.life <= 0) continue;
+                allDead = false;
+                
+                p.vx *= p.friction;
+                p.vy += p.gravity;
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life -= 0.015;
+                
+                ctx.globalAlpha = p.life;
+                ctx.fillStyle = p.color;
+                ctx.fillRect(p.x, p.y, p.size, p.size);
+            }
+            
+            ctx.globalAlpha = 1;
+            if (!allDead) {
+                requestAnimationFrame(animate);
+            } else {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+            }
+        }
+        
+        animate();
+        setTimeout(() => {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }, 2000);
+    }
+
+    function burstParticlesFromCard(cardElement) {
+        const rect = cardElement.getBoundingClientRect();
+        const container = document.getElementById('particleContainer');
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
+        
+        for (let i = 0; i < 30; i++) {
+            const particle = document.createElement('div');
+            particle.className = 'particle';
+            particle.style.left = centerX + 'px';
+            particle.style.top = centerY + 'px';
+            container.appendChild(particle);
+            setTimeout(() => particle.remove(), 1500);
+        }
+    }
+
+    function animateCard(dayNum) {
+        const cards = document.querySelectorAll('.day-card');
+        const card = cards[dayNum - 1];
+        if (card) {
+            card.style.transform = 'scale(0.95)';
+            setTimeout(() => { card.style.transform = ''; }, 200);
+            burstParticlesFromCard(card);
+        }
+    }
+
+    async function addRewardToBalance(amount) {
+        const user = getCurrentUserFromLocal();
+        if (!user) return true;
+
+        try {
+            const { data: userData } = await sb
+                .from('users')
+                .select('balance')
+                .eq('uid', user.uid)
+                .single();
+            
+            const newBalance = (userData?.balance || 0) + amount;
+            
+            await sb.from('users').update({ balance: newBalance }).eq('uid', user.uid);
+            
+            await sb.from('deposits').insert([{
+                uid: user.uid,
+                username: user.username,
+                amount: amount,
+                type: 'signin_reward',
+                created_at: new Date().toISOString()
+            }]);
+            
+            if (currentUser) {
+                currentUser.balance = newBalance;
+                localStorage.setItem('currentUser', JSON.stringify(currentUser));
+            }
+            return true;
+        } catch (err) {
+            console.error('Add奖励失败:', err);
+            return false;
+        }
+    }
+
+    async function getUserOrderCount() {
+        const user = getCurrentUserFromLocal();
+        if (!user) return 35;
+        
+        try {
+            const { data: orders } = await sb
+                .from('order_history')
+                .select('id', { count: 'exact' })
+                .eq('uid', user.uid);
+            return orders?.length || 0;
+        } catch (err) {
+            return 35;
+        }
+    }
+
+    async function render() {
+        if (signInRewards.length === 0) {
+            await loadSignInRewards();
+        }
+        
+        const userOrderCount = await getUserOrderCount();
+        
+        animateNumber(document.getElementById('totalClaimed'), totalClaimedAmount, 'RM');
+        document.getElementById('totalDays').innerText = totalDaysCount;
+        
+        const rewardsDesc = signInRewards.map(r => `Day ${r.day}: RM${r.amount}`).join(' | ');
+        document.getElementById('rewardsDesc').innerHTML = rewardsDesc;
+        
+        const grid = document.getElementById('daysGrid');
+        grid.innerHTML = '';
+        
+        for (let i = 0; i < signInRewards.length; i++) {
+            const reward = signInRewards[i];
+            const dayNum = reward.day;
+            const isClaimed = claimedDays.includes(dayNum);
+            const isToday = !hasClaimedToday() && (streak + 1) === dayNum;
+            
+            const div = document.createElement('div');
+            div.className = 'day-card';
+            
+            if (isClaimed) {
+                div.classList.add('completed');
+            } else if (isToday) {
+                div.classList.add('today');
+            } else {
+                div.classList.add('pending');
+            }
+            
+            div.innerHTML = `
+                <div class="day-num">Day ${dayNum}</div>
+                <div class="day-reward">RM${reward.amount}</div>
+                ${isClaimed ? '<i class="fas fa-check-circle check-icon"></i>' : '<div style="height: 20px;"></div>'}
+            `;
+            grid.appendChild(div);
+        }
+        
+        const percent = totalDaysCount > 0 ? (streak / totalDaysCount) * 100 : 0;
+        document.getElementById('streakBar').style.width = percent + '%';
+        document.getElementById('streakCount').innerText = streak;
+        
+        const claimBtn = document.getElementById('claimBtn');
+        const nextDay = streak + 1;
+        const canClaim = !hasClaimedToday() && nextDay <= totalDaysCount && userOrderCount >= 30;
+        
+        if (canClaim) {
+            const nextReward = signInRewards.find(r => r.day === nextDay);
+            claimBtn.classList.remove('disabled');
+            claimBtn.disabled = false;
+            document.getElementById('claimWarning').innerHTML = `✨ Day ${nextDay} reward: RM${nextReward?.amount || 0} ✨`;
+        } else if (hasClaimedToday()) {
+            claimBtn.classList.add('disabled');
+            claimBtn.disabled = true;
+            document.getElementById('claimWarning').innerHTML = `✅ Already claimed today. Come back tomorrow!`;
+        } else if (userOrderCount < 30) {
+            claimBtn.classList.add('disabled');
+            claimBtn.disabled = true;
+            document.getElementById('claimWarning').innerHTML = `📋 Complete ${30 - userOrderCount} more orders to unlock rewards.`;
+        } else if (nextDay > totalDaysCount) {
+            claimBtn.classList.add('disabled');
+            claimBtn.disabled = true;
+            document.getElementById('claimWarning').innerHTML = `🏆 Champion! You completed all days!`;
+        } else {
+            claimBtn.classList.add('disabled');
+            claimBtn.disabled = true;
+            document.getElementById('claimWarning').innerHTML = `🔒 Complete Day ${streak} to unlock Day ${nextDay}`;
+        }
+    }
+
+    async function claimReward() {
+        if (hasClaimedToday()) {
+            showToast('Already claimed today!', 'warning');
+            return;
+        }
+        
+        const nextDay = streak + 1;
+        if (nextDay > totalDaysCount) {
+            showToast('You already completed all days!', 'info');
+            return;
+        }
+        
+        const userOrderCount = await getUserOrderCount();
+        if (userOrderCount < 30) {
+            showToast(`Need 30 orders to claim rewards. You have ${userOrderCount}/30.`, 'error');
+            return;
+        }
+        
+        const nextReward = signInRewards.find(r => r.day === nextDay);
+        const amount = nextReward ? nextReward.amount : 0;
+        
+        if (streak > 0 && !isConsecutive()) {
+            const firstReward = signInRewards.find(r => r.day === 1);
+            const success = await addRewardToBalance(firstReward?.amount || 5);
+            if (success) {
+                streak = 1;
+                claimedDays = [1];
+                totalClaimedAmount += firstReward?.amount || 5;
+                lastClaimDate = new Date().toISOString();
+                saveLocalData();
+                await render();
+                animateCard(1);
+                burstConfetti();
+                showToast(`⚠️ Streak reset! You got RM${firstReward?.amount || 5} for Day 1.`, 'warning');
+            }
+            return;
+        }
+        
+        const success = await addRewardToBalance(amount);
+        
+        if (success) {
+            streak = nextDay;
+            claimedDays.push(nextDay);
+            totalClaimedAmount += amount;
+            lastClaimDate = new Date().toISOString();
+            saveLocalData();
+            await render();
+            animateCard(nextDay);
+            burstConfetti();
+            showToast(`🎉 Day ${nextDay} claimed! +RM${amount}`, 'success');
+            
+            if (nextDay === totalDaysCount) {
+                setTimeout(() => {
+                    showToast(`🏆 AMAZING! Total claimed: RM${totalClaimedAmount}`, 'success');
+                }, 500);
+            }
+        } else {
+            showToast('Failed to claim reward. Please try again.', 'error');
+        }
+    }
+
+    function setupBottomNav() {
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', () => {
+                const page = item.dataset.page;
+                if (page === 'dashboard') window.location.href = 'start.html';
+                else if (page === 'products') window.location.href = 'products.html';
+                else if (page === 'orders') window.location.href = 'orders-history.html';
+                else if (page === 'profile') window.location.href = 'dashboard.html';
+            });
+        });
+    }
+
+    async function init() {
+        currentUser = getCurrentUserFromLocal();
+        await loadSignInRewards();
+        loadLocalData();
+        await render();
+        
+        document.getElementById('claimBtn').onclick = claimReward;
+        setupBottomNav();
+    }
+    
+    if (!getCurrentUserFromLocal()) {
+        window.location.href = 'signin.html';
+    } else {
+        init();
+    }
+</script>
+</body>
+</html>

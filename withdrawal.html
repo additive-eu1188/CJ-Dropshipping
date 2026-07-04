@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Withdrawal - ADDITIVE</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="toast.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="user-data.js"></script>
+    <script src="toast.js"></script>
+<script src="notification.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #f5f7fb;
+            font-family: 'Inter', sans-serif;
+            color: #1f2937;
+            display: flex;
+            justify-content: center;
+        }
+
+        .phone {
+            width: 390px;
+            min-height: 100vh;
+            background: #f5f7fb;
+            padding-bottom: 80px;
+            position: relative;
+        }
+
+        .page-header {
+            padding: 20px 20px 10px;
+        }
+
+        .page-header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            color: #1a1a2e;
+            margin-bottom: 4px;
+        }
+
+        .page-header p {
+            font-size: 13px;
+            color: #6b7280;
+        }
+
+        .step-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #fff3e8;
+            padding: 6px 14px;
+            border-radius: 30px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #ff7a00;
+            margin-top: 8px;
+        }
+
+        .step-container {
+            background: white;
+            border-radius: 24px;
+            padding: 24px;
+            margin: 16px 20px;
+            border: 1px solid #eef2f7;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+        }
+
+        .step-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #1a1a2e;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .step-title i {
+            color: #ff7a00;
+            font-size: 20px;
+        }
+
+        .payment-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .payment-item {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 20px;
+            padding: 16px 20px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .payment-item:hover:not(.disabled) {
+            border-color: #ff7a00;
+            background: #fff7ed;
+            transform: translateX(4px);
+        }
+
+        .payment-item.selected {
+            border-color: #ff7a00;
+            background: #fff7ed;
+            box-shadow: 0 0 0 2px rgba(255, 122, 0, 0.1);
+        }
+
+        .payment-item.disabled {
+            opacity: 0.6;
+            cursor: pointer;
+        }
+
+        .payment-icon {
+            width: 48px;
+            height: 48px;
+            background: white;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+        }
+
+        .payment-icon i {
+            font-size: 24px;
+            color: #ff7a00;
+        }
+
+        .payment-info {
+            flex: 1;
+        }
+
+        .payment-name {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1f2937;
+            margin-bottom: 4px;
+        }
+
+        .payment-desc {
+            font-size: 11px;
+            color: #94a3b8;
+        }
+
+        .payment-status {
+            font-size: 11px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            background: #e2e8f0;
+            color: #64748b;
+        }
+
+        .payment-status.unavailable {
+            background: #fee2e2;
+            color: #ef4444;
+        }
+
+        .payment-status.available {
+            background: #dcfce7;
+            color: #10b981;
+        }
+
+        .payment-arrow {
+            color: #94a3b8;
+            font-size: 14px;
+        }
+
+        .address-cards {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .address-card {
+            flex: 1;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 14px 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .address-card:hover {
+            border-color: #ff7a00;
+            background: #fff7ed;
+        }
+
+        .address-card.selected {
+            border-color: #ff7a00;
+            background: #fff7ed;
+        }
+
+        .address-card i {
+            font-size: 24px;
+            color: #ff7a00;
+            margin-bottom: 6px;
+            display: block;
+        }
+
+        .address-card div {
+            font-size: 12px;
+            font-weight: 600;
+            color: #1f2937;
+        }
+
+        .address-card small {
+            font-size: 9px;
+            color: #94a3b8;
+        }
+
+        .address-input {
+            width: 100%;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 14px 18px;
+            color: #1f2937;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.2s;
+            margin-bottom: 20px;
+        }
+
+        .address-input:focus {
+            border-color: #ff7a00;
+            box-shadow: 0 0 0 3px rgba(255, 122, 0, 0.1);
+        }
+
+        .balance-card {
+            background: linear-gradient(135deg, #ff7a00, #ff9f43);
+            border-radius: 20px;
+            padding: 16px;
+            margin-bottom: 20px;
+            color: white;
+        }
+
+        .balance-card span {
+            font-size: 13px;
+            opacity: 0.9;
+        }
+
+        .balance-card .balance-amount {
+            font-size: 32px;
+            font-weight: 800;
+            margin-top: 8px;
+        }
+
+        .amount-input-wrapper {
+            position: relative;
+            margin-bottom: 12px;
+        }
+
+        .amount-input-wrapper input {
+            width: 100%;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 60px;
+            padding: 16px 20px;
+            font-size: 24px;
+            font-weight: 600;
+            color: #1f2937;
+            outline: none;
+        }
+
+        .amount-input-wrapper input:focus {
+            border-color: #ff7a00;
+            box-shadow: 0 0 0 3px rgba(255, 122, 0, 0.1);
+        }
+
+        .amount-input-wrapper span {
+            position: absolute;
+            right: 24px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 22px;
+            font-weight: 600;
+            color: #ff7a00;
+        }
+
+        .amount-limits {
+            display: flex;
+            gap: 20px;
+            font-size: 11px;
+            color: #94a3b8;
+            margin-bottom: 16px;
+        }
+
+        .quick-amounts {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .quick-amount {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            padding: 8px 20px;
+            border-radius: 40px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #ff7a00;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .quick-amount:hover {
+            background: #fff7ed;
+            border-color: #ff7a00;
+        }
+
+        .step-btn {
+            width: 100%;
+            background: #ff7a00;
+            border: none;
+            padding: 14px;
+            border-radius: 40px;
+            color: white;
+            font-weight: 700;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 8px;
+        }
+
+        .step-btn:hover {
+            background: #ea580c;
+            transform: scale(1.01);
+        }
+
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(20px);
+            border-top: 1px solid #eef2f7;
+            display: flex;
+            padding: 10px 0 14px;
+            z-index: 100;
+        }
+
+        .nav-item {
+    flex: 1;
+    text-align: center;
+    font-size: 11px;
+    color: #9ca3af;
+    cursor: pointer;
+    position: relative;  /* 👈 Add这一行 */
+}
+
+        .nav-item i {
+            display: block;
+            font-size: 20px;
+            margin-bottom: 4px;
+        }
+
+        .nav-item.active {
+            color: #ff7a00;
+            font-weight: 600;
+        }
+
+        @media (max-width: 390px) {
+            .phone { width: 100%; }
+            .address-cards { flex-direction: column; }
+        }
+    </style>
+    <link rel="stylesheet" href="user-common.css">
+</head>
+<body>
+<div class="phone">
+
+    <div class="page-header">
+        <h1>Withdrawal</h1>
+        <p>Request a payout to your wallet</p>
+        <div class="step-indicator" id="stepIndicator"><i class="fas fa-circle"></i> Step 1 of 3</div>
+    </div>
+
+    <div id="step1Container" class="step-container">
+        <div class="step-title"><i class="fas fa-credit-card"></i> Select Method</div>
+        <div class="payment-list">
+            <div class="payment-item disabled" data-method="paypal" data-reason="Your employment contract has not yet been activated">
+                <div class="payment-icon"><i class="fab fa-paypal"></i></div>
+                <div class="payment-info">
+                    <div class="payment-name">PayPal</div>
+                    <div class="payment-desc">Instant withdrawal to PayPal account</div>
+                </div>
+                <div class="payment-status unavailable">Unavailable</div>
+                <div class="payment-arrow"><i class="fas fa-chevron-right"></i></div>
+            </div>
+
+            <div class="payment-item disabled" data-method="sepa" data-reason="Your employment contract has not yet been activated">
+                <div class="payment-icon"><i class="fas fa-university"></i></div>
+                <div class="payment-info">
+                    <div class="payment-name">SEPA Instant</div>
+                    <div class="payment-desc">Instant bank transfer (EU only)</div>
+                </div>
+                <div class="payment-status unavailable">Unavailable</div>
+                <div class="payment-arrow"><i class="fas fa-chevron-right"></i></div>
+            </div>
+
+            <div class="payment-item" data-method="crypto">
+                <div class="payment-icon"><i class="fab fa-bitcoin"></i></div>
+                <div class="payment-info">
+                    <div class="payment-name">Crypto Currencies</div>
+                    <div class="payment-desc">USDT, ETH, BTC, USDC</div>
+                </div>
+                <div class="payment-status available">Available</div>
+                <div class="payment-arrow"><i class="fas fa-chevron-right"></i></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="step2Container" class="step-container" style="display: none;">
+        <div class="step-title"><i class="fas fa-link"></i> Bind Address</div>
+        <div class="address-cards">
+            <div class="address-card" data-address-type="usdt">
+                <i class="fab fa-bitcoin"></i>
+                <div>USDT</div>
+                <small>TRC20</small>
+            </div>
+            <div class="address-card" data-address-type="eth">
+                <i class="fab fa-ethereum"></i>
+                <div>ETH</div>
+                <small>ERC20</small>
+            </div>
+            <div class="address-card" data-address-type="btc">
+                <i class="fab fa-bitcoin"></i>
+                <div>BTC</div>
+                <small>Bitcoin</small>
+            </div>
+            <div class="address-card" data-address-type="usdc">
+                <i class="fas fa-dollar-sign"></i>
+                <div>USDC</div>
+                <small>ERC20</small>
+            </div>
+        </div>
+        <input type="text" id="addressInput" class="address-input" placeholder="Paste your wallet address...">
+        <button id="bindAddressBtn" class="step-btn">Bind Address</button>
+    </div>
+
+    <div id="step3Container" class="step-container" style="display: none;">
+        <div class="step-title"><i class="fas fa-money-bill-wave"></i> Amount</div>
+        <div class="balance-card">
+            <span><i class="fas fa-wallet"></i> Available Balance</span>
+            <div class="balance-amount" id="availableBalance">RM0.00</div>
+        </div>
+        <div class="amount-input-wrapper">
+            <input type="number" id="amountInput" placeholder="0" value="">
+            <span>RM</span>
+        </div>
+        <div class="amount-limits">
+            <span>Minimum: RM10</span>
+            <span id="availableHint">Available: RM0.00</span>
+        </div>
+        <div class="quick-amounts">
+            <button class="quick-amount" data-value="10">RM10</button>
+            <button class="quick-amount" data-value="100">RM100</button>
+            <button class="quick-amount" data-value="1000">RM1,000</button>
+        </div>
+        <button id="withdrawBtn" class="step-btn">Request Withdrawal</button>
+    </div>
+
+    <div class="bottom-nav">
+        <div class="nav-item" data-page="dashboard"><i class="fa-solid fa-house"></i><span>Dashboard</span></div>
+        <div class="nav-item" data-page="products"><i class="fa-solid fa-box"></i><span>Products</span></div>
+        <div class="nav-item" data-page="orders"><i class="fa-solid fa-list-check"></i><span>Orders</span></div>
+        <div class="nav-item active" data-page="profile"><i class="fa-solid fa-user"></i><span>My Profile</span></div>
+    </div>
+</div>
+
+<script>
+    let currentUser = null;
+    let currentUserBalance = 0;
+    let selectedMethod = null;
+    let selectedAddressType = null;
+    let boundAddress = null;
+
+    function getCurrentUser() {
+        const userStr = localStorage.getItem('currentUser');
+        if (!userStr) return null;
+        try { return JSON.parse(userStr); } catch(e) { return null; }
+    }
+
+    async function checkKycStatus() {
+        const user = getCurrentUser();
+        if (!user) return false;
+        
+        const { data, error } = await sb
+            .from('user_kyc_status')
+            .select('is_verified')
+            .eq('uid', user.uid)
+            .single();
+        
+        if (error || !data?.is_verified) {
+            showToast('Please complete KYC verification first', 'warning');
+            setTimeout(() => {
+                window.location.href = 'kyc.html';
+            }, 1500);
+            return false;
+        }
+        return true;
+    }
+
+    async function loadUserData() {
+        currentUser = getCurrentUser();
+        if (!currentUser) { window.location.href = 'signin.html'; return; }
+        
+        const { data: userData } = await sb.from('users').select('balance, withdrawal_address, withdrawal_address_type').eq('uid', currentUser.uid).single();
+        if (userData) {
+            currentUserBalance = userData.balance || 0;
+            document.getElementById('availableBalance').innerHTML = `RM${currentUserBalance.toFixed(2)}`;
+            document.getElementById('availableHint').innerHTML = `Available: RM${currentUserBalance.toFixed(2)}`;
+            boundAddress = userData.withdrawal_address || null;
+        }
+        
+        if (boundAddress) {
+            showStep3();
+        } else {
+            showStep1();
+        }
+    }
+
+    function showStep1() {
+        document.getElementById('step1Container').style.display = 'block';
+        document.getElementById('step2Container').style.display = 'none';
+        document.getElementById('step3Container').style.display = 'none';
+        document.getElementById('stepIndicator').innerHTML = '<i class="fas fa-circle"></i> Step 1 of 3';
+    }
+
+    function showStep2() {
+        document.getElementById('step1Container').style.display = 'none';
+        document.getElementById('step2Container').style.display = 'block';
+        document.getElementById('step3Container').style.display = 'none';
+        document.getElementById('stepIndicator').innerHTML = '<i class="fas fa-circle"></i> Step 2 of 3';
+    }
+
+    function showStep3() {
+        document.getElementById('step1Container').style.display = 'none';
+        document.getElementById('step2Container').style.display = 'none';
+        document.getElementById('step3Container').style.display = 'block';
+        document.getElementById('stepIndicator').innerHTML = '<i class="fas fa-circle"></i> Step 3 of 3';
+    }
+
+    function initPaymentSelection() {
+        const items = document.querySelectorAll('.payment-item');
+        items.forEach(item => {
+            item.addEventListener('click', () => {
+                if (item.classList.contains('disabled')) {
+                    const reason = item.dataset.reason || 'This method is currently unavailable';
+                    showToast(reason, 'warning');
+                    return;
+                }
+                items.forEach(i => i.classList.remove('selected'));
+                item.classList.add('selected');
+                selectedMethod = item.dataset.method;
+                if (selectedMethod === 'crypto') {
+                    showStep2();
+                }
+            });
+        });
+    }
+
+    function initAddressSelection() {
+        const cards = document.querySelectorAll('.address-card');
+        cards.forEach(card => {
+            card.addEventListener('click', () => {
+                cards.forEach(c => c.classList.remove('selected'));
+                card.classList.add('selected');
+                selectedAddressType = card.dataset.addressType;
+            });
+        });
+        
+        document.getElementById('bindAddressBtn').addEventListener('click', async () => {
+            const address = document.getElementById('addressInput').value.trim();
+            if (!selectedAddressType) { showToast('Please select address type', 'error'); return; }
+            if (!address) { showToast('Please enter wallet address', 'error'); return; }
+            
+            const { error } = await sb.from('users').update({ 
+                withdrawal_address: address,
+                withdrawal_address_type: selectedAddressType 
+            }).eq('uid', currentUser.uid);
+            
+            if (error) { showToast('Failed to bind address: ' + error.message, 'error'); return; }
+            
+            boundAddress = address;
+            showToast('Address bound successfully!', 'success');
+            showStep3();
+        });
+    }
+
+    async function requestWithdrawal() {
+        const amount = parseFloat(document.getElementById('amountInput').value);
+        if (isNaN(amount) || amount < 10) { showToast('Minimum withdrawal amount is RM10', 'error'); return; }
+        if (amount > currentUserBalance) { showToast('Insufficient balance', 'error'); return; }
+        
+        const { data: userData } = await sb.from('users').select('withdrawal_address').eq('uid', currentUser.uid).single();
+        if (!userData?.withdrawal_address) { showToast('Please bind withdrawal address first', 'error'); return; }
+        
+        const newBalance = currentUserBalance - amount;
+        const { error: updateError } = await sb.from('users').update({ balance: newBalance }).eq('uid', currentUser.uid);
+        if (updateError) { showToast('Withdrawal failed: ' + updateError.message, 'error'); return; }
+        
+        const { error: withdrawalError } = await sb.from('withdrawals').insert({
+            uid: currentUser.uid,
+            username: currentUser.username,
+            amount: amount,
+            wallet_address: userData.withdrawal_address,
+            status: 'pending',
+            request_date: new Date().toISOString()
+        });
+        
+        if (withdrawalError) {
+            await sb.from('users').update({ balance: currentUserBalance }).eq('uid', currentUser.uid);
+            showToast('Withdrawal failed: ' + withdrawalError.message, 'error');
+            return;
+        }
+        
+        currentUserBalance = newBalance;
+        if (currentUser) { currentUser.balance = newBalance; localStorage.setItem('currentUser', JSON.stringify(currentUser)); }
+        document.getElementById('availableBalance').innerHTML = `RM${newBalance.toFixed(2)}`;
+        document.getElementById('availableHint').innerHTML = `Available: RM${newBalance.toFixed(2)}`;
+        document.getElementById('amountInput').value = '';
+        showToast(`Withdrawal of RM${amount.toFixed(2)} submitted successfully!`, 'success');
+    }
+
+    function setupBottomNav() {
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', () => {
+                const page = item.dataset.page;
+                if (page === 'dashboard') window.location.href = 'start.html';
+                else if (page === 'products') window.location.href = 'products.html';
+                else if (page === 'orders') window.location.href = 'orders-history.html';
+                else if (page === 'profile') window.location.href = 'dashboard.html';
+            });
+        });
+    }
+
+    document.querySelectorAll('.quick-amount').forEach(btn => {
+        btn.addEventListener('click', () => { document.getElementById('amountInput').value = btn.dataset.value; });
+    });
+
+    async function init() {
+        const isKycVerified = await checkKycStatus();
+        if (!isKycVerified) return;
+        
+        await loadUserData();
+        initPaymentSelection();
+        initAddressSelection();
+        document.getElementById('withdrawBtn').addEventListener('click', requestWithdrawal);
+        setupBottomNav();
+    }
+    
+    init();
+</script>
+</body>
+</html>

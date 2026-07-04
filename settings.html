@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Settings - ADDITIVE</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="toast.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="user-data.js"></script>
+    <script src="toast.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #f5f7fb;
+            font-family: 'Inter', sans-serif;
+            color: #1f2937;
+            display: flex;
+            justify-content: center;
+        }
+
+        .phone {
+            width: 390px;
+            min-height: 100vh;
+            background: #f5f7fb;
+            padding-bottom: 80px;
+            position: relative;
+        }
+
+        .page-header {
+            padding: 20px 20px 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .page-header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            color: #1a1a2e;
+        }
+
+        .back-btn {
+            background: none;
+            border: none;
+            font-size: 24px;
+            color: #ff7a00;
+            cursor: pointer;
+        }
+
+        /* 设置卡片 */
+        .settings-card {
+            background: white;
+            border-radius: 24px;
+            margin: 16px;
+            overflow: hidden;
+            border: 1px solid #eef2f7;
+        }
+
+        .card-header {
+            padding: 18px 20px 8px 20px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #ff7a00;
+            letter-spacing: 0.5px;
+        }
+
+        .settings-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 20px;
+            border-bottom: 1px solid #eef2f7;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .settings-item:last-child {
+            border-bottom: none;
+        }
+
+        .settings-item:hover {
+            background: #f8fafc;
+        }
+
+        .settings-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .settings-icon {
+            width: 44px;
+            height: 44px;
+            background: #fff7ed;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .settings-icon i {
+            font-size: 20px;
+            color: #ff7a00;
+        }
+
+        .settings-info .title {
+            font-size: 15px;
+            font-weight: 600;
+            color: #1f2937;
+            margin-bottom: 4px;
+        }
+
+        .settings-info .subtitle {
+            font-size: 11px;
+            color: #94a3b8;
+        }
+
+        .settings-right {
+            color: #94a3b8;
+            font-size: 14px;
+        }
+
+        /* 信息卡片（UID和邀请码） */
+        .info-card {
+            background: #f8fafc;
+            border-radius: 16px;
+            padding: 14px 16px;
+            margin: 0 20px 16px 20px;
+        }
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .info-row:last-child {
+            margin-bottom: 0;
+        }
+        .info-label {
+            font-size: 12px;
+            color: #64748b;
+        }
+        .info-value {
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #1f2937;
+            font-size: 13px;
+        }
+        .copy-btn {
+            background: #eef2ff;
+            border: none;
+            padding: 4px 10px;
+            border-radius: 20px;
+            color: #ff7a00;
+            font-size: 11px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .copy-btn:hover {
+            background: #ff7a00;
+            color: white;
+        }
+
+        /* 语言切换器 - 风格2渐变卡片 */
+        .lang-card {
+            background: linear-gradient(135deg, #fff7ed, #ffe7cc);
+            border-radius: 16px;
+            padding: 12px 16px;
+            margin: 0 20px 16px 20px;
+        }
+        .lang-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .lang-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .lang-left i {
+            color: #ff7a00;
+            font-size: 20px;
+        }
+        .lang-left div {
+            font-weight: 600;
+            color: #1f2937;
+            font-size: 14px;
+        }
+        .lang-left span {
+            font-size: 11px;
+            color: #6b7280;
+            font-weight: normal;
+            margin-left: 6px;
+        }
+        .lang-selector-btn {
+            background: white;
+            padding: 6px 20px;
+            border-radius: 40px;
+            font-weight: 600;
+            color: #ff7a00;
+            cursor: pointer;
+            font-size: 13px;
+            border: none;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+        }
+        .lang-selector-btn i {
+            margin-left: 6px;
+            font-size: 10px;
+        }
+
+        /* 开关样式 */
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 44px;
+            height: 24px;
+        }
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #cbd5e1;
+            transition: 0.3s;
+            border-radius: 34px;
+        }
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: 0.3s;
+            border-radius: 50%;
+        }
+        input:checked + .toggle-slider {
+            background-color: #ff7a00;
+        }
+        input:checked + .toggle-slider:before {
+            transform: translateX(20px);
+        }
+
+        /* 退出按钮 */
+        .logout-card {
+            background: white;
+            border-radius: 24px;
+            margin: 16px;
+            border: 1px solid #eef2f7;
+        }
+        .logout-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 20px;
+            cursor: pointer;
+        }
+        .logout-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+        .logout-icon {
+            width: 44px;
+            height: 44px;
+            background: #fef2f2;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .logout-icon i {
+            font-size: 20px;
+            color: #ef4444;
+        }
+        .logout-text .title {
+            font-size: 15px;
+            font-weight: 600;
+            color: #1f2937;
+        }
+        .logout-text .subtitle {
+            font-size: 11px;
+            color: #94a3b8;
+        }
+        .logout-arrow {
+            color: #ef4444;
+        }
+
+        /* 升级卡片 - 橙色渐变脉冲风格（与checkin.html一致） */
+        .upgrade-card-pulse {
+            margin: 20px;
+            background: linear-gradient(135deg, #fff7ed, #ffe7cc);
+            border-radius: 24px;
+            padding: 20px;
+            border: 1px solid rgba(255, 122, 0, 0.2);
+            animation: pulseGlow 2.5s ease-in-out infinite;
+        }
+
+        @keyframes pulseGlow {
+            0% { box-shadow: 0 0 0 0 rgba(255, 122, 0, 0.1); border-color: rgba(255, 122, 0, 0.2); }
+            50% { box-shadow: 0 0 0 8px rgba(255, 122, 0, 0); border-color: rgba(255, 122, 0, 0.4); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 122, 0, 0); border-color: rgba(255, 122, 0, 0.2); }
+        }
+
+        .upgrade-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: #ff7a00;
+            margin-bottom: 8px;
+        }
+
+        .upgrade-desc {
+            font-size: 12px;
+            color: #6b7280;
+            line-height: 1.5;
+            margin-bottom: 16px;
+        }
+
+        .btn-upgrade {
+            background: #ff7a00;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 40px;
+            color: white;
+            font-weight: 600;
+            font-size: 13px;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .btn-upgrade:hover {
+            background: #ea580c;
+            transform: scale(1.02);
+        }
+
+        /* 底部导航栏 */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(20px);
+            border-top: 1px solid #eef2f7;
+            display: flex;
+            padding: 10px 0 14px;
+            z-index: 100;
+        }
+
+        .nav-item {
+            flex: 1;
+            text-align: center;
+            font-size: 11px;
+            color: #9ca3af;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .nav-item i {
+            display: block;
+            font-size: 20px;
+            margin-bottom: 4px;
+        }
+
+        .nav-item.active {
+            color: #ff7a00;
+            font-weight: 600;
+        }
+
+        /* 弹窗 */
+        .lang-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(8px);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            visibility: hidden;
+            opacity: 0;
+            transition: all 0.2s;
+        }
+        .lang-modal.active {
+            visibility: visible;
+            opacity: 1;
+        }
+        .lang-modal-content {
+            background: white;
+            border-radius: 32px;
+            padding: 24px;
+            width: 280px;
+            text-align: center;
+        }
+        .lang-modal-content h3 {
+            margin-bottom: 16px;
+            color: #1a1a2e;
+        }
+        .lang-opt {
+            padding: 12px;
+            border-radius: 40px;
+            margin: 6px 0;
+            cursor: pointer;
+            font-weight: 500;
+        }
+        .lang-opt:hover {
+            background: #fff7ed;
+            color: #ff7a00;
+        }
+        .lang-modal-cancel {
+            margin-top: 16px;
+            background: #f1f5f9;
+            border: none;
+            padding: 10px;
+            border-radius: 40px;
+            width: 100%;
+            cursor: pointer;
+            font-weight: 600;
+            color: #475569;
+        }
+    </style>
+    <link rel="stylesheet" href="user-common.css">
+</head>
+<body>
+<div class="phone">
+
+    <div class="page-header">
+        <button class="back-btn" onclick="goBack()">←</button>
+        <h1>Settings</h1>
+        <div style="width: 30px;"></div>
+    </div>
+
+    <!-- ========== 账号信息卡片 ========== -->
+    <div class="info-card">
+        <div class="info-row">
+            <span class="info-label">UID</span>
+            <div class="info-value">
+                <span id="displayUid">---</span>
+                <button class="copy-btn" onclick="copyUID()"><i class="fas fa-copy"></i> Copy</button>
+            </div>
+        </div>
+        <div class="info-row">
+            <span class="info-label">Invitation Code</span>
+            <div class="info-value">
+                <span id="displayInviteCode">---</span>
+                <button class="copy-btn" onclick="copyInviteCode()"><i class="fas fa-copy"></i> Copy</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== 账号安全卡片 ========== -->
+    <div class="settings-card">
+        <div class="card-header">ACCOUNT SECURITY</div>
+        
+        <div class="settings-item" onclick="changePassword()">
+            <div class="settings-left">
+                <div class="settings-icon"><i class="fas fa-lock"></i></div>
+                <div class="settings-info">
+                    <div class="title">Change Password</div>
+                    <div class="subtitle">Update your login password</div>
+                </div>
+            </div>
+            <div class="settings-right"><i class="fas fa-chevron-right"></i></div>
+        </div>
+
+        <div class="settings-item" onclick="setWithdrawalPin()">
+            <div class="settings-left">
+                <div class="settings-icon"><i class="fas fa-key"></i></div>
+                <div class="settings-info">
+                    <div class="title">Set Withdrawal PIN</div>
+                    <div class="subtitle">Create a PIN to protect withdrawals</div>
+                </div>
+            </div>
+            <div class="settings-right"><i class="fas fa-chevron-right"></i></div>
+        </div>
+
+        <div class="settings-item" onclick="changeWithdrawalPin()">
+            <div class="settings-left">
+                <div class="settings-icon"><i class="fas fa-key"></i></div>
+                <div class="settings-info">
+                    <div class="title">Change Withdrawal PIN</div>
+                    <div class="subtitle">Update your withdrawal PIN</div>
+                </div>
+            </div>
+            <div class="settings-right"><i class="fas fa-chevron-right"></i></div>
+        </div>
+    </div>
+
+    <!-- ========== 偏好设置卡片 ========== -->
+    <div class="settings-card">
+        <div class="card-header">PREFERENCES</div>
+
+        <!-- 语言切换器 -->
+        <div class="lang-card" style="margin: 0 0 12px 0; border-radius: 0;">
+            <div class="lang-row">
+                <div class="lang-left">
+                    <i class="fas fa-globe"></i>
+                    <div>Language <span id="currentLangName">English</span></div>
+                </div>
+                <button class="lang-selector-btn" id="langSelectorBtn">
+                    <span id="currentLangCode">EN</span> <i class="fas fa-chevron-down"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="settings-item" onclick="contactSupport()">
+            <div class="settings-left">
+                <div class="settings-icon"><i class="fas fa-headset"></i></div>
+                <div class="settings-info">
+                    <div class="title">Contact Support</div>
+                    <div class="subtitle">Chat with customer service</div>
+                </div>
+            </div>
+            <div class="settings-right"><i class="fas fa-chevron-right"></i></div>
+        </div>
+    </div>
+
+    <!-- ========== 退出登录 ========== -->
+    <div class="logout-card">
+        <div class="logout-item" onclick="logout()">
+            <div class="logout-left">
+                <div class="logout-icon"><i class="fas fa-sign-out-alt"></i></div>
+                <div class="logout-text">
+                    <div class="title">Log Out</div>
+                    <div class="subtitle">Sign out from this device</div>
+                </div>
+            </div>
+            <div class="logout-arrow"><i class="fas fa-chevron-right"></i></div>
+        </div>
+    </div>
+
+    <!-- ========== 升级会员卡片（橙色渐变脉冲风格） ========== -->
+    <div class="upgrade-card-pulse">
+        <div class="upgrade-title">✨ Upgrade your membership</div>
+        <div class="upgrade-desc">Unlock higher rewards, priority support, and premium benefits.</div>
+        <a href="membership.html" class="btn-upgrade">Upgrade Now <i class="fas fa-arrow-right"></i></a>
+    </div>
+
+    <!-- 底部导航栏 -->
+    <div class="bottom-nav">
+        <div class="nav-item" data-page="dashboard">
+            <i class="fa-solid fa-house"></i>
+            <span>Dashboard</span>
+        </div>
+        <div class="nav-item" data-page="products">
+            <i class="fa-solid fa-box"></i>
+            <span>Products</span>
+        </div>
+        <div class="nav-item" data-page="orders">
+            <i class="fa-solid fa-list-check"></i>
+            <span>Orders</span>
+        </div>
+        <div class="nav-item active" data-page="profile">
+            <i class="fa-solid fa-user"></i>
+            <span>My Profile</span>
+        </div>
+    </div>
+
+</div>
+
+<!-- 语言选择弹窗 -->
+<div id="langModal" class="lang-modal">
+    <div class="lang-modal-content">
+        <h3>Select Language</h3>
+        <div class="lang-opt" data-lang="en" data-name="English" data-code="EN">🇬🇧 English</div>
+        <div class="lang-opt" data-lang="de" data-name="Deutsch" data-code="DE">🇩🇪 Deutsch</div>
+        <div class="lang-opt" data-lang="it" data-name="Italiano" data-code="IT">🇮🇹 Italiano</div>
+        <div class="lang-opt" data-lang="es" data-name="Español" data-code="ES">🇪🇸 Español</div>
+        <button class="lang-modal-cancel" id="closeModalBtn">Cancel</button>
+    </div>
+</div>
+
+<script>
+    // ========== 语言切换功能 ==========
+    const langModal = document.getElementById('langModal');
+    const currentLangName = document.getElementById('currentLangName');
+    const currentLangCode = document.getElementById('currentLangCode');
+    const langSelectorBtn = document.getElementById('langSelectorBtn');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+
+    function openLangModal() {
+        langModal.classList.add('active');
+    }
+
+    function closeLangModal() {
+        langModal.classList.remove('active');
+    }
+
+    function changeLanguage(lang, name, code) {
+        currentLangName.textContent = name;
+        currentLangCode.textContent = code;
+        localStorage.setItem('app_language', lang);
+        closeLangModal();
+        showToast(`Language changed to ${name}`, 'success');
+    }
+
+    if (langSelectorBtn) langSelectorBtn.addEventListener('click', openLangModal);
+    if (closeModalBtn) closeModalBtn.addEventListener('click', closeLangModal);
+    
+    document.querySelectorAll('.lang-opt').forEach(opt => {
+        opt.addEventListener('click', () => {
+            changeLanguage(opt.dataset.lang, opt.dataset.name, opt.dataset.code);
+        });
+    });
+    
+    if (langModal) {
+        langModal.addEventListener('click', (e) => {
+            if (e.target === langModal) closeLangModal();
+        });
+    }
+
+    // 初始化语言显示
+    const savedLang = localStorage.getItem('app_language') || 'en';
+    const langMap = { en: ['English', 'EN'], de: ['Deutsch', 'DE'], it: ['Italiano', 'IT'], es: ['Español', 'ES'] };
+    if (currentLangName && currentLangCode && langMap[savedLang]) {
+        currentLangName.textContent = langMap[savedLang][0];
+        currentLangCode.textContent = langMap[savedLang][1];
+    }
+
+    // ========== 原有功能 ==========
+    function getCurrentUser() {
+        const userStr = localStorage.getItem('currentUser');
+        if (!userStr) return null;
+        try { return JSON.parse(userStr); } catch(e) { return null; }
+    }
+
+    async function loadSettings() {
+        const user = getCurrentUser();
+        if (!user) {
+            window.location.href = 'signin.html';
+            return;
+        }
+        
+        const freshUser = await syncUserData();
+        if (freshUser) {
+            document.getElementById('displayUid').innerText = freshUser.uid;
+            document.getElementById('displayInviteCode').innerText = freshUser.inviteCode || '------';
+        }
+    }
+    
+    function logout() { 
+        showConfirm('Logout', 'Are you sure you want to logout?', () => {
+            localStorage.removeItem('currentUser'); 
+            window.location.href = 'signin.html';
+        });
+    }
+    
+    function copyUID() { 
+        const uid = document.getElementById('displayUid').innerText; 
+        navigator.clipboard.writeText(uid); 
+        showToast('UID copied: ' + uid, 'success');
+    }
+    
+    function copyInviteCode() { 
+        const code = document.getElementById('displayInviteCode').innerText; 
+        navigator.clipboard.writeText(code); 
+        showToast('Invitation code copied: ' + code, 'success');
+    }
+    
+    async function changePassword() { 
+        showPrompt('Change Password', 'Enter new password (min 4 characters):', async (newPwd) => {
+            if (!newPwd) { showToast('Password change cancelled', 'info'); return; }
+            if (newPwd.length < 4) { showToast('Password must be at least 4 characters', 'error'); return; }
+            
+            const user = getCurrentUser();
+            if (user) { 
+                const { error } = await sb.from('users').update({ password: newPwd }).eq('uid', user.uid);
+                if (error) { showToast('Password change failed: ' + error.message, 'error'); return; }
+                showToast('Password changed! Please login again.', 'success');
+                setTimeout(() => logout(), 1500);
+            } 
+        });
+    }
+    
+    async function setWithdrawalPin() { 
+        const user = getCurrentUser();
+        if (user) { 
+            const { data: userData } = await sb.from('users').select('pin').eq('uid', user.uid).single();
+            if (userData && userData.pin && userData.pin !== '0000' && userData.pin !== '') { 
+                showToast('PIN already set. Use "Change Withdrawal PIN" instead.', 'warning'); 
+                return; 
+            } 
+            
+            showPrompt('Set Withdrawal PIN', 'Enter 4-digit PIN:', (pin) => {
+                if (!pin) { showToast('PIN setup cancelled', 'info'); return; }
+                if (pin && pin.length === 4 && !isNaN(pin)) { 
+                    sb.from('users').update({ pin: pin }).eq('uid', user.uid)
+                        .then(() => showToast('PIN set successfully!', 'success'))
+                        .catch(err => showToast('Failed to set PIN: ' + err.message, 'error'));
+                } else { showToast('PIN must be exactly 4 digits', 'error'); }
+            });
+        } 
+    }
+    
+    async function changeWithdrawalPin() { 
+        const user = getCurrentUser();
+        if (user) { 
+            showPrompt('Change Withdrawal PIN', 'Enter current PIN:', async (oldPin) => {
+                if (!oldPin) { showToast('PIN change cancelled', 'info'); return; }
+                
+                const { data: userData } = await sb.from('users').select('pin').eq('uid', user.uid).single();
+                if (userData && userData.pin !== oldPin) { showToast('Wrong current PIN', 'error'); return; }
+                
+                showPrompt('Change Withdrawal PIN', 'Enter new 4-digit PIN:', (newPin) => {
+                    if (!newPin) { showToast('PIN change cancelled', 'info'); return; }
+                    if (newPin && newPin.length === 4 && !isNaN(newPin)) { 
+                        sb.from('users').update({ pin: newPin }).eq('uid', user.uid)
+                            .then(() => showToast('PIN changed successfully!', 'success'))
+                            .catch(err => showToast('Failed to change PIN: ' + err.message, 'error'));
+                    } else { showToast('PIN must be exactly 4 digits', 'error'); }
+                });
+            });
+        } 
+    }
+    
+    function contactSupport() { 
+        window.location.href = 'chat.html'; 
+    }
+    
+    function goBack() {
+        window.location.href = 'dashboard.html';
+    }
+
+    function setupBottomNav() {
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', () => {
+                const page = item.dataset.page;
+                if (page === 'dashboard') window.location.href = 'start.html';
+                else if (page === 'products') window.location.href = 'products.html';
+                else if (page === 'orders') window.location.href = 'orders.html';
+                else if (page === 'profile') window.location.href = 'dashboard.html';
+            });
+        });
+    }
+
+    setupBottomNav();
+    loadSettings();
+</script>
+</body>
+</html>
